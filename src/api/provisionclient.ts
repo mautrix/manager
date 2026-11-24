@@ -52,7 +52,9 @@ export class ProvisioningClient extends BaseAPIClient {
 
 	async startLogin(flowID: string, refresh: () => void): Promise<LoginClient> {
 		const resp: RespSubmitLogin = await this.request(
-			"POST", `/v3/login/start/${encodeURIComponent(flowID)}`, {}, {
+			"POST", `/v3/login/start/${encodeURIComponent(flowID)}`, {
+				client_capabilities: ["webauthn", "client_http", "client_websocket"],
+			}, {
 				query: { client_http: "1", client_websocket: "2" },
 			},
 		)
