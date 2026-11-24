@@ -120,6 +120,7 @@ export interface LoginCookieField {
 export type LoginCookieFieldSource =
 	LoginCookieFieldSourceCookie |
 	LoginCookieFieldSourceRequest |
+	LoginCookieFieldSourceRedirect |
 	LoginCookieFieldSourceLocalStorage |
 	LoginCookieFieldSourceSpecial
 
@@ -130,9 +131,16 @@ export interface LoginCookieFieldSourceCookie {
 }
 
 export interface LoginCookieFieldSourceRequest {
-	type: "request_header" | "request_body"
+	type: "request_header" | "request_body" | "redirect_url"
 	name: string
 	request_url_regex: string
+}
+
+export interface LoginCookieFieldSourceRedirect {
+	type: "redirect_url"
+	name: string
+	request_url_regex: string
+	suppress_redirect?: boolean
 }
 
 export interface LoginCookieFieldSourceLocalStorage {

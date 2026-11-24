@@ -9,6 +9,7 @@ import type {
 	LoginCookieFieldSource,
 	LoginCookieFieldSourceCookie,
 	LoginCookieFieldSourceLocalStorage,
+	LoginCookieFieldSourceRedirect,
 	LoginCookieFieldSourceRequest,
 	LoginCookieOutput,
 	LoginCookiesParams,
@@ -38,9 +39,9 @@ interface fieldWithSource<T extends LoginCookieFieldSource> {
 	source: T
 }
 
-interface requestFieldList {
+interface requestFieldList<T extends LoginCookieFieldSource = LoginCookieFieldSourceRequest> {
 	pattern: RegExp
-	fields: fieldWithSource<LoginCookieFieldSourceRequest>[]
+	fields: fieldWithSource<T>[]
 }
 
 type onBeforeSendHeaders = (
@@ -108,6 +109,7 @@ interface parsedLoginCookiesParams {
 	cookiesByDomain: Map<string, fieldWithSource<LoginCookieFieldSourceCookie>[]>
 	localStorageKeys: fieldWithSource<LoginCookieFieldSourceLocalStorage>[]
 	requestKeysByPattern: Map<string, requestFieldList>
+	redirectURLsByPattern: Map<string, requestFieldList<LoginCookieFieldSourceRedirect>>
 }
 
 function parseLoginCookiesParams(args: LoginCookiesParams): parsedLoginCookiesParams {
@@ -115,6 +117,7 @@ function parseLoginCookiesParams(args: LoginCookiesParams): parsedLoginCookiesPa
 	const cookiesByDomain: Map<string, fieldWithSource<LoginCookieFieldSourceCookie>[]> = new Map()
 	const localStorageKeys: fieldWithSource<LoginCookieFieldSourceLocalStorage>[] = []
 	const requestKeysByPattern: Map<string, requestFieldList> = new Map()
+	const redirectURLsByPattern: Map<string, requestFieldList<LoginCookieFieldSourceRedirect>> = new Map()
 	for (const field of args.fields) {
 		if (field.required) {
 			requiredFields.push(field.id)
@@ -133,14 +136,18 @@ function parseLoginCookiesParams(args: LoginCookiesParams): parsedLoginCookiesPa
 				break
 			case "request_header":
 			case "request_body":
-				if (!requestKeysByPattern.has(source.request_url_regex)) {
-					requestKeysByPattern.set(source.request_url_regex, {
+			case "redirect_url": {
+				const map = source.type === "redirect_url"
+					? redirectURLsByPattern : requestKeysByPattern
+				if (!map.has(source.request_url_regex)) {
+					map.set(source.request_url_regex, {
 						pattern: new RegExp(source.request_url_regex),
 						fields: [],
 					})
 				}
-				requestKeysByPattern.get(source.request_url_regex)!.fields.push({ field, source })
+				map.get(source.request_url_regex)!.fields.push({ field, source })
 				break
+			}
 			case "special":
 				continue
 			default:
@@ -152,7 +159,7 @@ function parseLoginCookiesParams(args: LoginCookiesParams): parsedLoginCookiesPa
 			throw new Error(`No supported sources for field ${field.id}`)
 		}
 	}
-	return { requiredFields, cookiesByDomain, localStorageKeys, requestKeysByPattern }
+	return { requiredFields, cookiesByDomain, localStorageKeys, requestKeysByPattern, redirectURLsByPattern }
 }
 
 function makeCookieWatcher(
@@ -334,6 +341,7 @@ function openWebview(
 		requiredFields,
 		cookiesByDomain,
 		requestKeysByPattern,
+		redirectURLsByPattern,
 		localStorageKeys,
 	} = parseLoginCookiesParams(args)
 
@@ -432,6 +440,21 @@ function openWebview(
 		return { action: "deny" }
 	})
 	webview.webContents.on("will-navigate", (evt, url) => {
+		for (const fieldList of redirectURLsByPattern.values()) {
+			if (fieldList.pattern.test(url)) {
+				for (const { field, source } of fieldList.fields) {
+					if (field.id) {
+						output[field.id] = url
+					}
+					if (source.suppress_redirect) {
+						console.log("Suppressing redirect to", url.slice(0, url.indexOf(":")))
+						evt.preventDefault()
+					}
+				}
+			}
+		}
+
+		// TODO remove this after mautrix-slack uses suppress_redirect
 		if (url.startsWith("slack://")) {
 			console.log("Preventing slack:// navigation")
 			evt.preventDefault()
