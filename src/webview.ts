@@ -331,6 +331,16 @@ function removeExtraPromiseFields(obj: Record<string, unknown>) {
 
 const persistentPartition = "persist:mautrix-webview-debug"
 
+async function registerInitJS(webview: BrowserWindow, initJS?: string) {
+	if (!initJS) {
+		return
+	}
+	webview.webContents.debugger.attach()
+	await webview.webContents.debugger.sendCommand("Page.addScriptToEvaluateOnNewDocument", {
+		source: initJS,
+	})
+}
+
 function openWebview(
 	args: LoginCookiesParams,
 	parent: BrowserWindow,
@@ -464,7 +474,8 @@ function openWebview(
 	if (args.user_agent) {
 		webview.webContents.setUserAgent(args.user_agent)
 	}
-	webview.loadURL(args.url, { userAgent: args.user_agent })
+	registerInitJS(webview, args.init_js)
+		.then(() => webview.loadURL(args.url, { userAgent: args.user_agent }))
 		.then(
 			() => {
 				console.log("Webview for", args.url, "loaded")

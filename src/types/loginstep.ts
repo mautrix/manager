@@ -108,6 +108,7 @@ export interface LoginCookiesParams {
 	user_agent?: string
 	fields: LoginCookieField[]
 	extract_js?: string
+	init_js?: string
 }
 
 export interface LoginCookieField {
