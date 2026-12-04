@@ -1,7 +1,7 @@
 import js from "@eslint/js"
 import globals from "globals"
 import reactHooks from "eslint-plugin-react-hooks"
-import pluginImport from "eslint-plugin-import"
+import pluginImport from "eslint-plugin-import-x"
 import tseslint from "typescript-eslint"
 
 export default tseslint.config(
@@ -77,6 +77,7 @@ export default tseslint.config(
 			"react-hooks/refs": "off",
 			"react-hooks/static-components": "off",
 			"react-hooks/purity": "off",
+			"preserve-caught-error": "off",
 		},
 	},
 )
