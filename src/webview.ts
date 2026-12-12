@@ -363,6 +363,7 @@ function openWebview(
 		parent,
 		modal: true,
 		autoHideMenuBar: true,
+		show: !args.hidden || process.env.NODE_ENV === "development",
 		icon: "icon.png",
 		webPreferences: {
 			sandbox: true,
