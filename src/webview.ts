@@ -377,12 +377,17 @@ function openWebview(
 	currentWebview = webview
 	const output: LoginCookieOutput = {}
 	let resolved = false
+	const waitForURL = args.wait_for_url_pattern ? new RegExp(args.wait_for_url_pattern) : null
 	const checkIfAllFieldsPresent = () => {
 		for (const field of requiredFields) {
 			if (!(field in output)) {
 				console.log("Still missing", field)
 				return
 			}
+		}
+		if (waitForURL && !waitForURL.test(webview.webContents.getURL())) {
+			console.log("Waiting for URL pattern to match", waitForURL)
+			return
 		}
 		console.log("All fields found, resolving webview")
 		resolved = true
@@ -418,6 +423,15 @@ function openWebview(
 	if (registerLocalStorageWatcher) {
 		webview.webContents.on("did-finish-load", registerLocalStorageWatcher)
 		// webview.webContents.on("did-navigate-in-page", registerLocalStorageWatcher)
+	}
+
+	if (waitForURL) {
+		webview.webContents.on("did-navigate", checkIfAllFieldsPresent)
+		webview.webContents.on("did-navigate-in-page", (_event, _url, isMainFrame) => {
+			if (isMainFrame) {
+				checkIfAllFieldsPresent()
+			}
+		})
 	}
 
 	if (args.extract_js) {
