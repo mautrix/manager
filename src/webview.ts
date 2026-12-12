@@ -474,7 +474,21 @@ function openWebview(
 	if (args.user_agent) {
 		webview.webContents.setUserAgent(args.user_agent)
 	}
-	registerInitJS(webview, args.init_js)
+
+	let cookieUpdates: Promise<void>[] = []
+	if (args.initial_cookies) {
+		cookieUpdates = args.initial_cookies.map(cookie => webview.webContents.session.cookies.set({
+			url: args.url,
+			name: cookie.name,
+			value: cookie.value,
+			domain: cookie.domain,
+			path: cookie.path,
+			secure: cookie.secure,
+			httpOnly: cookie.http_only,
+		}))
+	}
+	Promise.all(cookieUpdates)
+		.then(() => registerInitJS(webview, args.init_js))
 		.then(() => webview.loadURL(args.url, { userAgent: args.user_agent }))
 		.then(
 			() => {

@@ -103,12 +103,22 @@ export interface LoginWebAuthnParams {
 	publicKey: PublicKeyCredentialRequestOptionsJSON
 }
 
+export interface InitialLoginCookie {
+	name: string
+	value: string
+	domain: string
+	path?: string
+	secure?: boolean
+	http_only?: boolean
+}
+
 export interface LoginCookiesParams {
 	url: string
 	user_agent?: string
 	fields: LoginCookieField[]
 	extract_js?: string
 	init_js?: string
+	initial_cookies?: InitialLoginCookie[]
 }
 
 export interface LoginCookieField {
