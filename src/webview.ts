@@ -149,7 +149,10 @@ function parseLoginCookiesParams(args: LoginCookiesParams): parsedLoginCookiesPa
 				break
 			}
 			case "special":
-				continue
+				if (!args.init_js && !args.extract_js) {
+					continue
+				}
+				break
 			default:
 				continue
 			}
