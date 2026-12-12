@@ -31,10 +31,11 @@ const UserLoginView = ({ login, mxClient, doLogout }: UserLoginViewProps) => {
 				<span className={`login-state state-${stateEvtClass}`}>
 					{login.state?.state_event || "NO STATE"}
 				</span>
-				{/*login.state?.state_event === "BAD_CREDENTIALS" &&
-					<button className="relogin" data-login-id={login.id}>Relogin</button>*/}
-				<button className="logout" data-login-id={login.id} onClick={doLogout}>Logout
-				</button>
+				{login.state?.state_event === "BAD_CREDENTIALS" && <label>
+					<input type="radio" name="relogin-id" className="relogin" value={login.id} />
+					Relogin
+				</label>}
+				<button className="logout" data-login-id={login.id} onClick={doLogout}>Logout</button>
 			</div>
 		</div>
 		<pre className={`details ${expandDetails ? "" : "hidden"}`}>
@@ -54,10 +55,12 @@ const BridgeStatusView = ({ bridge, hidden }: BridgeViewProps) => {
 	const onLoginCancel = useCallback(() => setLogin(null), [])
 
 	const startLogin = useCallback((evt: MouseEvent<HTMLButtonElement>) => {
+		const reloginBox = document.querySelector("input[name=relogin-id]:checked") as HTMLInputElement | null
 		// TODO catch errors?
 		bridge.client.startLogin(
 			evt.currentTarget.getAttribute("data-flow-id")!,
 			bridge.refresh,
+			reloginBox?.value || undefined,
 		).then(setLogin)
 	}, [setLogin, bridge])
 	const doLogout = useCallback((evt: MouseEvent<HTMLButtonElement>) => {
@@ -79,7 +82,10 @@ const BridgeStatusView = ({ bridge, hidden }: BridgeViewProps) => {
 			onLoginCancel={onLoginCancel}
 			onLoginComplete={onLoginComplete}
 		/> : <div className="new-login">
-			New login:
+			<label>
+				<input type="radio" name="relogin-id" value="" />
+				New login
+			</label>
 			{bridge.whoami.login_flows.map(flow =>
 				<button
 					key={flow.id}
