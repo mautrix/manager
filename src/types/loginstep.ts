@@ -115,6 +115,7 @@ export interface InitialLoginCookie {
 export interface LoginCookiesParams {
 	url: string
 	user_agent?: string
+	user_agent_hints?: string[]
 	fields: LoginCookieField[]
 	hidden?: boolean
 	wait_for_url_pattern?: string
